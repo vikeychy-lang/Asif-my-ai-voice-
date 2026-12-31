@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Voice Studio — Free Bangla, Hindi & English</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #181826 0%, #09090d 100%);
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-2xl glass rounded-2xl p-6 shadow-2xl">
+    <div class="text-center mb-6">
+      <h1 class="text-2xl font-bold tracking-wide text-amber-400">AI Voice Studio</h1>
+      <p class="text-xs text-gray-400 mt-1">১০০% ফ্রি আনলিমিটেড বাংলা, হিন্দি ও ইংলিশ ভয়েস জেনারেটর</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">ভাষা সিলেক্ট করো</label>
+        <select id="languageSelect" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-sm outline-none focus:border-amber-400">
+          {% for lang in voices.keys() %}
+          <option value="{{ lang }}">{{ lang }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">ভয়েস আর্টিস্ট</label>
+        <select id="voiceSelect" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2.5 text-sm outline-none focus:border-amber-400"></select>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <div class="flex justify-between items-center mb-1">
+        <label class="text-xs text-gray-400">তোমার স্ক্রিপ্ট লেখো বা পেস্ট করো</label>
+        <span id="charCount" class="text-xs text-amber-400">0 অক্ষর</span>
+      </div>
+      <textarea id="textInput" rows="5" placeholder="এখানে বাংলা, হিন্দি বা ইংলিশ লেখা পেস্ট করো..." class="w-full bg-zinc-900/90 border border-zinc-700 rounded-xl p-3 text-sm outline-none focus:border-amber-400 resize-none"></textarea>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div class="bg-zinc-900/60 p-3 rounded-xl border border-zinc-800">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-gray-400">কথার গতি (Speed)</span>
+          <span id="rateValue" class="text-amber-400 font-semibold">0%</span>
+        </div>
+        <input id="rateSlider" type="range" min="-40" max="40" value="0" class="w-full accent-amber-400" />
+      </div>
+      <div class="bg-zinc-900/60 p-3 rounded-xl border border-zinc-800">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-gray-400">গলার গভীরতা (Pitch)</span>
+          <span id="pitchValue" class="text-amber-400 font-semibold">0Hz</span>
+        </div>
+        <input id="pitchSlider" type="range" min="-15" max="15" value="0" class="w-full accent-amber-400" />
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-5">
+      <button onclick="applyPreset(-8, -4)" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg border border-zinc-600">🎙️ Storytelling Preset</button>
+      <button onclick="applyPreset(0, 0)" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg border border-zinc-600">↺ Normal Reset</button>
+    </div>
+
+    <button id="generateBtn" onclick="generateVoice()" class="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+      <span id="btnText">ভয়েস তৈরি করো</span>
+    </button>
+
+    <div id="errorBox" class="hidden mt-4 p-3 rounded-lg bg-red-900/40 border border-red-500/50 text-red-200 text-xs"></div>
+
+    <div id="resultBox" class="hidden mt-5 p-4 rounded-xl bg-zinc-900/80 border border-zinc-700">
+      <p class="text-xs text-green-400 mb-2">✅ ভয়েস তৈরি হয়ে গেছে! এখন শোনো বা ডাউনলোড করো:</p>
+      <audio id="audioPlayer" controls class="w-full mb-3"></audio>
+      <a id="downloadBtn" download="ai-voiceover.mp3" class="block w-full text-center bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-semibold py-2 rounded-lg text-sm border border-amber-500/30">
+        ⬇️ Download MP3
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const voicesData = {{ voices | tojson }};
+    const langSelect = document.getElementById("languageSelect");
+    const voiceSelect = document.getElementById("voiceSelect");
+    const textInput = document.getElementById("textInput");
+    const rateSlider = document.getElementById("rateSlider");
+    const pitchSlider = document.getElementById("pitchSlider");
+
+    function updateVoices() {
+      const selected = voicesData[langSelect.value] || [];
+      voiceSelect.innerHTML = selected.map(v => `<option value="${v.id}">${v.name}</option>`).join("");
+    }
+    langSelect.addEventListener("change", updateVoices);
+    updateVoices();
+
+    textInput.addEventListener("input", () => {
+      document.getElementById("charCount").innerText = `${textInput.value.length} অক্ষর`;
+    });
+
+    rateSlider.addEventListener("input", () => {
+      document.getElementById("rateValue").innerText = `${rateSlider.value}%`;
+    });
+    pitchSlider.addEventListener("input", () => {
+      document.getElementById("pitchValue").innerText = `${pitchSlider.value}Hz`;
+    });
+
+    function applyPreset(rate, pitch) {
+      rateSlider.value = rate;
+      pitchSlider.value = pitch;
+      document.getElementById("rateValue").innerText = `${rate}%`;
+      document.getElementById("pitchValue").innerText = `${pitch}Hz`;
+    }
+
+    async function generateVoice() {
+      const text = textInput.value.trim();
+      const errorBox = document.getElementById("errorBox");
+      const resultBox = document.getElementById("resultBox");
+      const btn = document.getElementById("generateBtn");
+      const btnText = document.getElementById("btnText");
+
+      errorBox.classList.add("hidden");
+      if (!text) {
+        errorBox.innerText = "দয়া করে প্রথমে কিছু লেখা পেস্ট করো!";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.innerText = "ভয়েস তৈরি হচ্ছে... অপেক্ষা করো";
+
+      try {
+        const res = await fetch("/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            voice: voiceSelect.value,
+            rate: rateSlider.value,
+            pitch: pitchSlider.value
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || "সমস্যা হয়েছে");
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        document.getElementById("audioPlayer").src = url;
+        document.getElementById("downloadBtn").href = url;
+        resultBox.classList.remove("hidden");
+      } catch (e) {
+        errorBox.innerText = e.message;
+        errorBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btnText.innerText = "ভয়েস তৈরি করো";
+      }
+    }
+  </script>
+</body>
+</html>
